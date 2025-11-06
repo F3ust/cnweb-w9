@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React CRUD App (CDN) - Custom Theme</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+        }
+        /* Định nghĩa các lớp màu tùy chỉnh */
+        .bg-primary-dark { background-color: #0A2640; }
+        .text-primary-dark { color: #0A2640; }
+        .bg-secondary-blue { background-color: #205295; }
+        .text-secondary-blue { color: #205295; }
+        .bg-neutral-light { background-color: #EEEEEE; }
+        .text-neutral-light { color: #EEEEEE; }
+        /* Thêm các lớp focus-ring tùy chỉnh */
+        .focus\:ring-secondary-blue:focus {
+            --tw-ring-color: #205295;
+            box-shadow: 0 0 0 2px var(--tw-ring-color);
+        }
+        .focus\:border-secondary-blue:focus {
+            border-color: #205295;
+        }
+    </style>
+</head>
+<body class="bg-neutral-light text-gray-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Lấy các hook cần thiết từ React
+        const { useState, useEffect } = React;
+
+        // Component SearchForm
+        function SearchForm({ onChangeValue }) {
+            return (
+                <div className="mb-6">
+                    <input
+                        type="text"
+                        placeholder="Tìm theo tên, username..."
+                        onChange={(e) => onChangeValue(e.target.value)}
+                        className="w-full max-w-lg px-4 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary-blue"
+                    />
+                </div>
+            );
+        }
+
+        // Component UserForm: Form tái sử dụng cho Thêm & Sửa
+        function UserForm({ data, onChange, onSave, onCancel, title }) {
+            return (
+                // Lớp phủ Modal
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 p-4">
+                    {/* Nội dung Modal */}
+                    <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-md border border-gray-200">
+                        <h4 className="text-2xl font-bold text-primary-dark mb-5">{title}</h4>
+                        
+                        <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Name:</label>
+                        <input id="name" type="text" value={data.name} onChange={onChange} className="mt-1 mb-3 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-secondary-blue focus:border-secondary-blue" />
+                        
+                        <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">Username:</label>
+                        <input id="username" type="text" value={data.username} onChange={onChange} className="mt-1 mb-3 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-secondary-blue focus:border-secondary-blue" />
+                        
+                        <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email:</label>
+                        <input id="email" type="email" value={data.email} onChange={onChange} className="mt-1 mb-3 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-secondary-blue focus:border-secondary-blue" />
+
+                        <label htmlFor="city" className="block text-sm font-medium text-gray-700 mb-1">City:</label>
+                        <input id="city" type="text" value={data.address ? data.address.city : ''} onChange={onChange} className="mt-1 mb-3 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-secondary-blue focus:border-secondary-blue" />
+                        
+                        {/* Nút hành động */}
+                        <div className="mt-6 flex justify-end space-x-3">
+                            <button onClick={onCancel} className="px-5 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 transition duration-200">Hủy</button>
+                            <button onClick={onSave} className="px-5 py-2 bg-secondary-blue text-white rounded-md hover:bg-blue-700 transition duration-200">Lưu</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Component AddUser
+        function AddUser({ onAdd }) {
+            const [adding, setAdding] = useState(false);
+            
+            const initialFormState = {
+                name: "", username: "", email: "",
+                address: { street: "", suite: "", city: "" },
+            };
+            const [user, setUser] = useState(initialFormState);
+
+            const handleChange = (e) => {
+                const { id, value } = e.target;
+                if (["street", "suite", "city"].includes(id)) {
+                    setUser({
+                        ...user,
+                        address: { ...user.address, [id]: value }
+                    });
+                } else {
+                    setUser({ ...user, [id]: value });
+                }
+            };
+
+            const handleAdd = () => {
+                if (user.name.trim() === "" || user.username.trim() === "") {
+                    alert("Vui lòng nhập Name và Username!");
+                    return;
+                }
+                onAdd(user);
+                setUser(initialFormState);
+                setAdding(false);
+            };
+            
+            return (
+                <div className="mb-6">
+                    <button 
+                        onClick={() => setAdding(true)} 
+                        className="px-6 py-2 bg-secondary-blue text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition duration-200"
+                    >
+                        Thêm người dùng mới
+                    </button>
+
+                    {adding && (
+                        <UserForm
+                            title="Thêm người dùng mới"
+                            data={user}
+                            onChange={handleChange}
+                            onSave={handleAdd}
+                            onCancel={() => setAdding(false)}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        // Component ResultTable
+        function ResultTable({ keyword, user, onAdded }) {
+            const [users, setUsers] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [editing, setEditing] = useState(null);
+
+            // useEffect fetch data: Chạy 1 lần
+            useEffect(() => {
+                fetch("https://jsonplaceholder.typicode.com/users")
+                    .then(res => res.json())
+                    .then(data => {
+                        setUsers(data);
+                        setLoading(false);
+                    });
+            }, []);
+
+            // useEffect Thêm: Chạy khi prop 'user' thay đổi
+            useEffect(() => {
+                if (user) {
+                    setUsers((prev) => [...prev, { ...user, id: prev.length + 101 }]); // Tạo ID tạm
+                    onAdded(); // Báo cho App đã thêm xong
+                }
+            }, [user]);
+
+            // Xử lý Xóa
+            function removeUser(id) {
+                if (window.confirm("Bạn có chắc chắn muốn xóa người dùng này?")) {
+                    setUsers((prev) => prev.filter((u) => u.id !== id));
+                }
+            }
+
+            // Xử lý Sửa: Copy user vào state 'editing'
+            function editUser(user) {
+                // Quan trọng: Phải deep copy
+                setEditing({ ...user, address: { ...user.address } });
+            }
+            
+            // Xử lý thay đổi input trên form Sửa
+            function handleEditChange(e) {
+                const { id, value } = e.target;
+                if (["street", "suite", "city"].includes(id)) {
+                    setEditing({
+                        ...editing,
+                        address: { ...editing.address, [id]: value }
+                    });
+                } else {
+                    setEditing({ ...editing, [id]: value });
+                }
+            }
+
+            // Xử lý Lưu sau khi Sửa
+            function saveUser() {
+                setUsers(prev => prev.map(u => (u.id === editing.id ? editing : u)));
+                setEditing(null);
+            }
+
+            // Logic lọc (filter)
+            const filteredUsers = users.filter(
+                (u) =>
+                    u.name.toLowerCase().includes(keyword.toLowerCase()) ||
+                    u.username.toLowerCase().includes(keyword.toLowerCase())
+            );
+
+            if (loading) {
+                return <div className="text-center p-6 text-lg font-medium text-primary-dark">Đang tải dữ liệu...</div>;
+            }
+
+            return (
+                <div className="overflow-x-auto bg-white rounded-lg shadow-xl border border-gray-200">
+                    {/* Render modal Sửa */}
+                    {editing && (
+                         <UserForm
+                            title="Chỉnh sửa người dùng"
+                            data={editing}
+                            onChange={handleEditChange}
+                            onSave={saveUser}
+                            onCancel={() => setEditing(null)}
+                        />
+                    )}
+                
+                    {/* Bảng dữ liệu */}
+                    <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-primary-dark text-white">
+                            <tr>
+                                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">ID</th>
+                                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Name</th>
+                                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Username</th>
+                                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Email</th>
+                                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">City</th>
+                                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {filteredUsers.length === 0 ? (
+                                <tr>
+                                    <td colSpan="6" className="px-6 py-4 text-center text-gray-500">Không tìm thấy người dùng nào.</td>
+                                </tr>
+                            ) : (
+                                // Dùng map để render
+                                filteredUsers.map((u) => (
+                                    <tr key={u.id} className="hover:bg-gray-50 transition duration-150">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{u.id}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{u.name}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{u.username}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{u.email}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{u.address ? u.address.city : 'N/A'}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                                            <button onClick={() => editUser(u)} className="text-secondary-blue hover:text-blue-800 transition duration-200">Sửa</button>
+                                            <button onClick={() => removeUser(u.id)} className="text-red-600 hover:text-red-800 transition duration-200">Xóa</button>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        // Component App (Root)
+        function App() {
+            // State tập trung
+            const [kw, setKeyword] = useState("");
+            const [newUser, setNewUser] = useState(null);
+            
+            return (
+                <div className="max-w-7xl mx-auto p-4 md:p-10">
+                    {/* Tiêu đề đã được thay đổi (không còn chữ GDSC) */}
+                    <h1 className="text-4xl font-extrabold text-primary-dark mb-8 text-center">
+                        Bảng quản lý người dùng
+                    </h1>
+                    
+                    {/* Truyền state và callbacks xuống */}
+                    <SearchForm onChangeValue={setKeyword} />
+                    
+                    <AddUser onAdd={setNewUser} />
+                    
+                    <ResultTable
+                        keyword={kw}
+                        user={newUser}
+                        onAdded={() => setNewUser(null)} 
+                    />
+                </div>
+            );
+        }
+
+        // Render App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+    </script>
+
+</body>
+</html>
